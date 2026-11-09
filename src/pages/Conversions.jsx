@@ -155,6 +155,7 @@ export default function Conversions({ conversions, onAddMultiple, onAdd, onDelet
                 <div className="px-5 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
                   <span className="text-sm font-semibold text-gray-700">{label}</span>
                   <div className="flex gap-4 text-xs text-gray-500">
+                    <span>Total ARS: <strong className="text-gray-700">{fmtARS(monthTotalARS)}</strong></span>
                     <span>Total: <strong className="text-gray-700">{fmtUSD(monthTotalUSD)}</strong></span>
                     <span>Avg rate: <strong className="text-gray-700">${fmtRate(avgRate)}</strong></span>
                   </div>
