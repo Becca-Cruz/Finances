@@ -123,7 +123,7 @@ export default function App() {
       <Stats expenses={expenses} income={income} categories={categories} />
     ),
     'rw-dashboard': (
-      <RWDashboard expenses={rwExpenses} sales={rwSales} />
+      <RWDashboard expenses={rwExpenses} sales={rwSales} conversions={conversions} />
     ),
     'rw-gastos': (
       <RWGastos

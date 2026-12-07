@@ -4,6 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
 import { fmtARS, fmtUSD } from '../lib/currency'
+import { getSaleUSD } from '../lib/sales'
 import { RW_CATEGORIES } from './RWGastos'
 
 function StatCard({ icon: Icon, label, value, sub, color = 'pink' }) {
@@ -27,15 +28,18 @@ function StatCard({ icon: Icon, label, value, sub, color = 'pink' }) {
   )
 }
 
-export default function RWDashboard({ expenses, sales }) {
+export default function RWDashboard({ expenses, sales, conversions }) {
   const totalCostUSD = expenses.reduce((s, e) => s + e.amountUSD, 0)
-  const totalCostARS = expenses.reduce((s, e) => s + e.amountARS, 0)
-  const totalSalesARS = sales.reduce((s, v) => s + v.totalARS, 0)
+  const salesUSD = sales.map(v => getSaleUSD(v, conversions))
+  const totalSalesUSD = salesUSD.reduce((s, usd) => s + (usd ?? 0), 0)
+  const missingRate = salesUSD.filter(usd => usd == null).length
   const totalUnits = sales.reduce((s, v) => s + v.quantity, 0)
 
-  // Net profit: sales ARS minus costs ARS
-  const netARS = totalSalesARS - totalCostARS
-  const margin = totalSalesARS > 0 ? (netARS / totalSalesARS) * 100 : null
+  // Net profit: sales USD minus costs USD
+  const netUSD = totalSalesUSD - totalCostUSD
+  const margin = totalSalesUSD > 0 ? (netUSD / totalSalesUSD) * 100 : null
+  const unitsSub = `${totalUnits} unidad${totalUnits !== 1 ? 'es' : ''}`
+  const missingSub = missingRate > 0 ? ` · ${missingRate} sin tipo de cambio` : ''
 
   // By category (costs)
   const byCat = useMemo(() => {
@@ -83,14 +87,14 @@ export default function RWDashboard({ expenses, sales }) {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={ShoppingBag} label="Total Costos" value={fmtUSD(totalCostUSD)} sub={fmtARS(totalCostARS)} color="blue" />
-        <StatCard icon={Package} label="Total Ventas" value={fmtARS(totalSalesARS)} sub={`${totalUnits} unidad${totalUnits !== 1 ? 'es' : ''}`} color="green" />
+        <StatCard icon={ShoppingBag} label="Total Costos" value={fmtUSD(totalCostUSD)} color="blue" />
+        <StatCard icon={Package} label="Total Ventas" value={fmtUSD(totalSalesUSD)} sub={unitsSub + missingSub} color="green" />
         <StatCard
           icon={DollarSign}
           label="Ganancia Neta"
-          value={totalSalesARS > 0 ? fmtARS(netARS) : '—'}
-          sub={totalSalesARS > 0 ? undefined : 'registra ventas para calcular'}
-          color={netARS >= 0 ? 'green' : 'pink'}
+          value={totalSalesUSD > 0 ? fmtUSD(netUSD) : '—'}
+          sub={totalSalesUSD > 0 ? undefined : (missingRate > 0 ? 'falta tipo de cambio en Contadora' : 'registra ventas para calcular')}
+          color={netUSD >= 0 ? 'green' : 'pink'}
         />
         <StatCard
           icon={TrendingUp}
