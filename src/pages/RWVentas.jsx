@@ -57,7 +57,7 @@ function SaleModal({ sale, conversions, onSave, onClose }) {
     date:     sale?.date     || today(),
     channel:  sale?.channel  || 'instagram',
     currency: sale?.currency || 'ARS',
-    rate:     sale?.rateARS_USD ? sale.rateARS_USD.toString() : '',
+    rate:     sale?.rateARS_USD ? sale.rateARS_USD.toString() : (getRateForDate(conversions, sale?.date || today())?.toFixed(2) || ''),
     notes:    sale?.notes    || '',
     photo:    sale?.photo    || null,
   })
@@ -80,13 +80,10 @@ function SaleModal({ sale, conversions, onSave, onClose }) {
 
   const autoRate = getRateForDate(conversions, form.date)
 
-  // Pre-fill exchange rate from Contadora whenever the date changes and it hasn't been touched yet.
-  useMemo(() => {
-    if (autoRate && !form.rate) setForm(f => ({ ...f, rate: autoRate.toFixed(2) }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.date, autoRate])
+  const setDate = (date) => setForm(f => ({ ...f, date, rate: getRateForDate(conversions, date)?.toFixed(2) || '' }))
 
-  const rate  = parseFloat(form.rate) || autoRate || 0
+  // ARS sales have no rate field, so they always use the rate for their own date.
+  const rate  = form.currency === 'ARS' ? (autoRate || 0) : (parseFloat(form.rate) || autoRate || 0)
   const itemTotals = items.map(it => (parseInt(it.quantity) || 0) * (parseFloat(it.price) || 0))
   const total = itemTotals.reduce((s, t) => s + t, 0)
 
@@ -160,7 +157,7 @@ function SaleModal({ sale, conversions, onSave, onClose }) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Fecha</label>
-            <input type="date" className={`${inputCls} w-full`} value={form.date} onChange={e => set('date', e.target.value)} />
+            <input type="date" className={`${inputCls} w-full`} value={form.date} onChange={e => setDate(e.target.value)} />
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Canal</label>

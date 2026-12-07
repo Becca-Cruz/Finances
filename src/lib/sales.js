@@ -44,9 +44,10 @@ export const fmtUnitsByType = (units) => units
   })
   .join(' · ')
 
-// Sales saved before USD support have no totalUSD; estimate it from that sale's date rate.
+// USD sales keep the amount that was charged. ARS sales are converted with the rate for their
+// own date every time, so a stale stored totalUSD never wins over Contadora's data.
 export const getSaleUSD = (sale, conversions) => {
-  if (sale.totalUSD != null) return sale.totalUSD
+  if (sale.currency === 'USD' && sale.totalUSD != null) return sale.totalUSD
   const rate = getRateForDate(conversions, sale.date)
-  return rate ? arsToUsd(sale.totalARS, rate) : null
+  return rate ? arsToUsd(sale.totalARS, rate) : sale.totalUSD ?? null
 }
